@@ -11,6 +11,9 @@ import (
 	"time"
 )
 
+// Thinking and answer tokens share this budget on newer Claude models.
+const anthropicMaxTokens = 16384
+
 type AnthropicConfig struct {
 	APIKey  string
 	Model   string
@@ -40,7 +43,7 @@ func (e *AnthropicExtractor) NormalizeRecipe(ctx context.Context, input Input) (
 
 	payload := map[string]any{
 		"model":      e.cfg.Model,
-		"max_tokens": 2048,
+		"max_tokens": anthropicMaxTokens,
 		"system":     systemPrompt,
 		"messages": []map[string]string{
 			{
@@ -81,13 +84,27 @@ func (e *AnthropicExtractor) NormalizeRecipe(ctx context.Context, input Input) (
 	if err := json.Unmarshal(resBody, &msg); err != nil {
 		return Recipe{}, err
 	}
+	// Provider limits and refusals are not invalid source content: trying another
+	// archived page cannot fix them. Never accept a potentially partial recipe.
+	switch msg.StopReason {
+	case "max_tokens":
+		return Recipe{}, fmt.Errorf("anthropic response exceeded the %d-token output limit (thinking and recipe combined)", anthropicMaxTokens)
+	case "model_context_window_exceeded", "refusal":
+		return Recipe{}, fmt.Errorf("anthropic response stopped: %s", msg.StopReason)
+	}
 	if len(msg.Content) == 0 {
 		return Recipe{}, fmt.Errorf("anthropic returned no content")
 	}
 
-	content := strings.TrimSpace(msg.Content[0].Text)
+	var text strings.Builder
+	for _, block := range msg.Content {
+		if block.Type == "text" {
+			text.WriteString(block.Text)
+		}
+	}
+	content := strings.TrimSpace(text.String())
 	if content == "" {
-		return Recipe{}, fmt.Errorf("anthropic returned empty content")
+		return Recipe{}, fmt.Errorf("anthropic returned no recipe text")
 	}
 
 	// Strip markdown code fences if present
@@ -112,7 +129,8 @@ func (e *AnthropicExtractor) NormalizeRecipe(ctx context.Context, input Input) (
 }
 
 type anthropicMessageResponse struct {
-	Content []struct {
+	StopReason string `json:"stop_reason"`
+	Content    []struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"content"`

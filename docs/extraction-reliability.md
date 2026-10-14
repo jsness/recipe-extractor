@@ -41,6 +41,20 @@ The exported `extractor.ErrInvalidRecipe` identifies missing or malformed recipe
 content. This lets archive recovery distinguish content failures from model
 authentication, rate-limit, or other provider failures.
 
+## Anthropic model responses
+
+The Anthropic adapter reads `text` content blocks in order and ignores thinking
+and other non-text blocks. This supports responses from models such as Haiku 5.5
+and Sonnet 5.5 that can think by default, as well as older text-only responses.
+Requests allow up to 16,384 output tokens, shared between thinking and recipe
+text; the selected model's default thinking behavior is retained.
+
+Responses stopped by `max_tokens` or `model_context_window_exceeded` are rejected
+even if their text contains valid JSON, so incomplete recipes are not saved.
+These limits, refusals, and responses without recipe text are provider failures
+and do not trigger alternate archive recovery. The existing provider request
+timeout still applies. No configuration changes or migration are required.
+
 ## Archive recovery
 
 The **Try archived version** action still looks up a snapshot and submits its
