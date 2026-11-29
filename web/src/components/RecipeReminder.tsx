@@ -9,6 +9,10 @@ type RecipeReminderProps = {
   onFocusAdd: () => void;
 };
 
+export const RecipeReminderText = ({ text }: { text: string }) => (
+  <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</Text>
+);
+
 export const RecipeReminder = ({
   reminder, isEditing, onEditingChange, onSave, onFocusAdd,
 }: RecipeReminderProps) => {
@@ -99,7 +103,7 @@ export const RecipeReminder = ({
             </Group>
           </>
         ) : (
-          <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{reminder}</Text>
+          <RecipeReminderText text={reminder ?? ""} />
         )}
         {error && <Alert color="red" title="Reminder could not be saved" role="alert">{error}</Alert>}
         {reminder && (

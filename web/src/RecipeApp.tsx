@@ -482,14 +482,19 @@ export const RecipeApp = () => {
           <RecipeDetail
             key={`${activeProfileId}:${selectedRecipe.id}`}
             recipe={selectedRecipe}
-            onBack={() => {
-              ++recipeContext.current;
-              setSelectedRecipe(null);
-              setLoadingRecipeId(null);
+            library={{
+              profileId: activeProfileId,
+              recipeId: selectedRecipe.id,
+              relatedRecipes: selectedRecipe.related_recipes,
+              onBack: () => {
+                ++recipeContext.current;
+                setSelectedRecipe(null);
+                setLoadingRecipeId(null);
+              },
+              onDelete: handleDeleteRecipe,
+              onSelectRecipe: handleViewRecipe,
+              onSaveReminder: handleSaveReminder,
             }}
-            onDelete={handleDeleteRecipe}
-            onSelectRecipe={handleViewRecipe}
-            onSaveReminder={handleSaveReminder}
           />
         ) : activeProfileId ? (
           (recipes.length > 0 || searchQuery.trim() !== "") && (

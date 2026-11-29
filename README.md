@@ -44,6 +44,10 @@ Both dev scripts also set `FRONTEND_DEV_PROXY_URL=http://localhost:5173` for the
 
 If you want to use Recipe Extractor from other devices, put it behind an access layer instead of exposing it directly. [Tailscale](https://tailscale.com) is a good fit for private access within your tailnet, and [Cloudflare Access](https://www.cloudflare.com/products/zero-trust/access/) works well if you want a public URL with login-gated access.
 
+Open a saved recipe and select **Share → Enable sharing** to get an unlisted, read-only link. Anyone with the link can view the current recipe and its Reminder. Use **Stop sharing** to revoke it or **Generate new link** to replace it.
+
+When deploying through Cloudflare Tunnel, keep the hostname protected by Cloudflare Access and add narrowly scoped public exceptions for `/recipe/*`, `/api/public/recipes/*`, and the built frontend's `/assets/*`. Keep `/app` and **all** of `/api/v1/*` behind authentication, and restrict direct access to the origin. A profile ID selects a library and does not authenticate a request. Keep the public recipe pages and API out of Cloudflare cache rules that override origin headers so revoked links stop working on the next request. Set `PUBLIC_BASE_URL` to your external origin to copy that address even when working locally. See [Cloudflare application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/) and [public endpoint policies](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/).
+
 ## Documentation
 
 | Guide | Description |

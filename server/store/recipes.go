@@ -13,12 +13,15 @@ func (s *Store) GetRecipeByID(ctx context.Context, profileID, id string) (Recipe
 		FROM recipes
 		WHERE id = $1 AND profile_id = $2
 	`
+	return scanRecipe(s.Pool.QueryRow(ctx, q, id, profileID))
+}
 
+func scanRecipe(row pgx.Row) (Recipe, error) {
 	var r Recipe
 	var ingredientsRaw, instructionsRaw, timesRaw, linkedURLsRaw []byte
 	var yield, notes, reminder sql.NullString
 
-	err := s.Pool.QueryRow(ctx, q, id, profileID).Scan(
+	err := row.Scan(
 		&r.ID, &r.Title, &ingredientsRaw, &instructionsRaw,
 		&yield, &timesRaw, &notes, &r.SourceURL, &linkedURLsRaw, &r.CreatedAt, &reminder,
 	)

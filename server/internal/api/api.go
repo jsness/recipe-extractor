@@ -17,20 +17,26 @@ import (
 
 type Config struct {
 	FrontendDevProxyURL string
+	PublicBaseURL       string
 }
 
 type Handler struct {
-	cfg    Config
-	app    *core.App
-	logger *log.Logger
+	cfg           Config
+	app           *core.App
+	logger        *log.Logger
+	publicBaseURL url.URL
 }
 
 func NewHandler(cfg Config, app *core.App, logger *log.Logger) *Handler {
-	return &Handler{cfg: cfg, app: app, logger: logger}
+	return &Handler{
+		cfg: cfg, app: app, logger: logger,
+		publicBaseURL: parsePublicBaseURL(cfg.PublicBaseURL, logger),
+	}
 }
 
 func (h *Handler) Routes() http.Handler {
 	r := chi.NewRouter()
+	r.Use(sharedRecipePageHeaders)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -46,7 +52,14 @@ func (h *Handler) Routes() http.Handler {
 		r.Get("/recipes/{id}", h.handleGetRecipe)
 		r.Delete("/recipes/{id}", h.handleDeleteRecipe)
 		r.Patch("/recipes/{id}/reminder", h.handleUpdateRecipeReminder)
+		r.Get("/recipes/{id}/share", h.handleRecipeShare)
+		r.Put("/recipes/{id}/share", h.handleRecipeShare)
+		r.Post("/recipes/{id}/share", h.handleRecipeShare)
+		r.Delete("/recipes/{id}/share", h.handleRecipeShare)
 		r.Get("/recipe-extractions/{id}", h.handleGetRecipeExtraction)
+	})
+	r.Route("/api/public", func(r chi.Router) {
+		r.Get("/recipes/{shareID}", h.handleGetSharedRecipe)
 	})
 
 	if h.cfg.FrontendDevProxyURL != "" {

@@ -1,4 +1,4 @@
-import { Recipe } from "../types";
+import type { RecipeContent } from "../types";
 
 const escapeHTML = (value: string) => value
   .replace(/&/g, "&amp;")
@@ -7,7 +7,7 @@ const escapeHTML = (value: string) => value
   .replace(/"/g, "&quot;")
   .replace(/'/g, "&#39;");
 
-const buildPrintableRecipeHTML = (recipe: Recipe) => {
+const buildPrintableRecipeHTML = (recipe: RecipeContent) => {
   const timeEntries = recipe.times ? Object.entries(recipe.times) : [];
 
   const metadataHTML = [
@@ -15,7 +15,7 @@ const buildPrintableRecipeHTML = (recipe: Recipe) => {
     ...timeEntries.filter(([, value]) => value).map(([key, value]) => (
       `<p><strong>${escapeHTML(key)}:</strong> ${escapeHTML(value)}</p>`
     )),
-    `<p><strong>Source:</strong> ${escapeHTML(recipe.source_url)}</p>`,
+    recipe.source_url ? `<p><strong>Source:</strong> ${escapeHTML(recipe.source_url)}</p>` : "",
   ].filter(Boolean).join("");
 
   const ingredientsHTML = recipe.ingredients.map((group) => `
@@ -105,7 +105,7 @@ const buildPrintableRecipeHTML = (recipe: Recipe) => {
   `;
 };
 
-export const printRecipe = (recipe: Recipe) => {
+export const printRecipe = (recipe: RecipeContent) => {
   const iframe = document.createElement("iframe");
   const printableHTML = buildPrintableRecipeHTML(recipe);
   iframe.style.position = "fixed";

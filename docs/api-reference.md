@@ -1,6 +1,6 @@
 # API Reference
 
-All endpoints are under `/api/v1`.
+The library API lives under `/api/v1`. It relies on the deployment's authentication layer.
 
 | Method | Path | Description |
 |---|---|---|
@@ -15,7 +15,7 @@ All endpoints are under `/api/v1`.
 | `PATCH` | `/api/v1/recipes/{id}/reminder` | Save or remove a user reminder. Requires `X-Profile-Id`. Body: `{"reminder":"Use less salt next time."}`. Returns updated recipe details. |
 | `GET` | `/healthz` | Health check. |
 
-All recipe and extraction endpoints require the `X-Profile-Id` header.
+Library recipe and extraction endpoints require the `X-Profile-Id` header.
 
 Fetching and archive lookups use bounded retries. When an archived extraction
 fails, the worker can try up to two alternative captures. The saved recipe's
@@ -76,6 +76,23 @@ For database integration tests, set `RECIPE_TEST_DATABASE_URL` to a disposable
 PostgreSQL database before running `go test ./...` from `server/`. The reminder test
 applies migrations and creates temporary fixtures. Without that variable, the
 database integration test is skipped.
+
+## Recipe sharing
+
+Migration `007_recipe_sharing.sql` assigns a random UUID to existing and new recipes. Sharing starts disabled. Updates to the saved recipe, including Reminder changes, appear at the current share link without changing its UUID.
+
+The following operations require the recipe's `X-Profile-Id` and belong behind the deployment's authentication layer:
+
+| Method | Path | Action |
+| --- | --- | --- |
+| `GET` | `/api/v1/recipes/{id}/share` | Read the current link. |
+| `PUT` | `/api/v1/recipes/{id}/share` | Enable sharing, preserving any active link. |
+| `POST` | `/api/v1/recipes/{id}/share` | Enable sharing with a new UUID and invalidate any previous link. |
+| `DELETE` | `/api/v1/recipes/{id}/share` | Disable sharing and invalidate the link. Enabling again issues a different link. |
+
+Each returns `200` with `{"url":"/recipe/{guid}"}` or `{"url":null}` when sharing is disabled. If configured, `PUBLIC_BASE_URL` makes the link absolute.
+
+Anonymous visitors use `/recipe/{guid}`. The page reads `GET /api/public/recipes/{guid}`, which supports no mutations and returns only recipe content, including the Reminder when present. Unknown, inactive, and revoked UUIDs return `404`. The response uses `Cache-Control: no-store`.
 
 ## Example: Create a Profile
 

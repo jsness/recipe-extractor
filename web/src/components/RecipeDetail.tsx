@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Anchor, Badge, Button, Divider, Group, List, NumberInput, Stack, Text, Title } from "@mantine/core";
-import { Recipe } from "../types";
-import { RecipeReminder } from "./RecipeReminder";
+import { Anchor, Badge, Button, Divider, Group, List, NumberInput, Paper, Stack, Text, Title } from "@mantine/core";
+import type { RecipeContent, RelatedRecipe } from "../types";
+import { RecipeReminder, RecipeReminderText } from "./RecipeReminder";
+import { RecipeShareDialog } from "./RecipeShareDialog";
 import { printRecipe } from "../utils/printRecipe";
 import { extractServingCount, scaleIngredientGroups } from "../utils/servingScaler";
 
 type RecipeDetailProps = {
-  recipe: Recipe;
-  onBack: () => void;
-  onDelete: (id: string) => Promise<void>;
-  onSelectRecipe: (id: string) => void;
-  onSaveReminder: (id: string, reminder: string) => Promise<boolean>;
+  recipe: RecipeContent;
+  library?: {
+    recipeId: string;
+    profileId: string;
+    relatedRecipes?: RelatedRecipe[];
+    onBack: () => void;
+    onDelete: (id: string) => Promise<void>;
+    onSelectRecipe: (id: string) => void;
+    onSaveReminder: (id: string, reminder: string) => Promise<boolean>;
+  };
 };
 
 const formatServingCount = (value: number) => {
@@ -18,9 +24,7 @@ const formatServingCount = (value: number) => {
   return Math.abs(value - rounded) < 0.00001 ? String(rounded) : String(value);
 };
 
-export const RecipeDetail = ({
-  recipe, onBack, onDelete, onSelectRecipe, onSaveReminder,
-}: RecipeDetailProps) => {
+export const RecipeDetail = ({ recipe, library }: RecipeDetailProps) => {
   const [isEditingReminder, setIsEditingReminder] = useState(false);
   const addReminderRef = useRef<HTMLButtonElement>(null);
   const baseServingCount = useMemo(() => extractServingCount(recipe.yield), [recipe.yield]);
@@ -43,7 +47,7 @@ export const RecipeDetail = ({
 
   useEffect(() => {
     setTargetServingCount(baseServingCount);
-  }, [baseServingCount, recipe.id]);
+  }, [baseServingCount]);
 
   const updateTargetServingCount = (value: number | string) => {
     setTargetServingCount(typeof value === "number" ? value : baseServingCount);
@@ -62,25 +66,35 @@ export const RecipeDetail = ({
   };
 
   const handleDelete = async () => {
+    if (!library) return;
     const confirmed = window.confirm(`Delete "${recipe.title}"? This cannot be undone.`);
     if (!confirmed) {
       return;
     }
 
-    await onDelete(recipe.id);
+    await library.onDelete(library.recipeId);
   };
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="center">
-        <Button variant="subtle" size="sm" onClick={onBack} w="fit-content" px={0}>
-          {"<- Back to recipes"}
-        </Button>
-        <Group gap="xs" wrap="nowrap">
-          {!recipe.reminder && !isEditingReminder && (
+      <Group justify={library ? "space-between" : "flex-end"} align="center">
+        {library && (
+          <Button variant="subtle" size="sm" onClick={library.onBack} w="fit-content" px={0}>
+            {"<- Back to recipes"}
+          </Button>
+        )}
+        <Group gap="xs">
+          {library && !recipe.reminder && !isEditingReminder && (
             <Button ref={addReminderRef} variant="light" size="xs" onClick={() => setIsEditingReminder(true)}>
               Add Reminder
             </Button>
+          )}
+          {library && (
+            <RecipeShareDialog
+              recipeId={library.recipeId}
+              profileId={library.profileId}
+              title={recipe.title}
+            />
           )}
           <Button
             variant="light"
@@ -97,10 +111,12 @@ export const RecipeDetail = ({
       </Group>
 
       <div>
-        <Title order={2}>{recipe.title}</Title>
-        <Anchor href={recipe.source_url} target="_blank" size="sm" c="dimmed" lineClamp={1}>
-          {recipe.source_url}
-        </Anchor>
+        <Title order={library ? 2 : 1}>{recipe.title}</Title>
+        {recipe.source_url && (
+          <Anchor href={recipe.source_url} target="_blank" rel="noreferrer" size="sm" c="dimmed" lineClamp={1}>
+            {recipe.source_url}
+          </Anchor>
+        )}
       </div>
 
       {(recipe.yield || timeEntries.length > 0) && (
@@ -112,64 +128,75 @@ export const RecipeDetail = ({
         </Group>
       )}
 
-      <RecipeReminder
-        reminder={recipe.reminder}
-        isEditing={isEditingReminder}
-        onEditingChange={setIsEditingReminder}
-        onSave={(reminder) => onSaveReminder(recipe.id, reminder)}
-        onFocusAdd={() => addReminderRef.current?.focus()}
-      />
+      {library ? (
+        <RecipeReminder
+          reminder={recipe.reminder}
+          isEditing={isEditingReminder}
+          onEditingChange={setIsEditingReminder}
+          onSave={(reminder) => library.onSaveReminder(library.recipeId, reminder)}
+          onFocusAdd={() => addReminderRef.current?.focus()}
+        />
+      ) : recipe.reminder && (
+        <Paper withBorder p="md" bg="transparent">
+          <Stack gap="sm">
+            <Title order={4}>Reminder</Title>
+            <RecipeReminderText text={recipe.reminder} />
+          </Stack>
+        </Paper>
+      )}
 
       <div>
         <Group justify="space-between" align="flex-end" mb="xs">
           <Title order={4}>Ingredients</Title>
-          <Group gap={6} align="flex-end" wrap="nowrap">
-            <Button
-              variant="light"
-              size="md"
-              px="sm"
-              disabled={!baseServingCount || (activeServingCount ?? 1) <= 1}
-              aria-label="Decrease servings"
-              onClick={() => adjustTargetServingCount(-1)}
-            >
-              -
-            </Button>
-            <NumberInput
-              label="Servings"
-              value={targetServingCount ?? ""}
-              min={1}
-              max={999}
-              step={1}
-              allowDecimal={false}
-              hideControls
-              disabled={!baseServingCount}
-              w={92}
-              size="md"
-              inputMode="numeric"
-              onChange={updateTargetServingCount}
-            />
-            <Button
-              variant="light"
-              size="md"
-              px="sm"
-              disabled={!baseServingCount || (activeServingCount ?? 999) >= 999}
-              aria-label="Increase servings"
-              onClick={() => adjustTargetServingCount(1)}
-            >
-              +
-            </Button>
-            <Button
-              variant="subtle"
-              size="md"
-              px="sm"
-              disabled={!baseServingCount || !isScaled}
-              onClick={() => setTargetServingCount(baseServingCount)}
-            >
-              Reset
-            </Button>
-          </Group>
+          {(baseServingCount != null || library) && (
+            <Group gap={6} align="flex-end" wrap="nowrap">
+              <Button
+                variant="light"
+                size="md"
+                px="sm"
+                disabled={!baseServingCount || (activeServingCount ?? 1) <= 1}
+                aria-label="Decrease servings"
+                onClick={() => adjustTargetServingCount(-1)}
+              >
+                -
+              </Button>
+              <NumberInput
+                label="Servings"
+                value={targetServingCount ?? ""}
+                min={1}
+                max={999}
+                step={1}
+                allowDecimal={false}
+                hideControls
+                disabled={!baseServingCount}
+                w={92}
+                size="md"
+                inputMode="numeric"
+                onChange={updateTargetServingCount}
+              />
+              <Button
+                variant="light"
+                size="md"
+                px="sm"
+                disabled={!baseServingCount || (activeServingCount ?? 999) >= 999}
+                aria-label="Increase servings"
+                onClick={() => adjustTargetServingCount(1)}
+              >
+                +
+              </Button>
+              <Button
+                variant="subtle"
+                size="md"
+                px="sm"
+                disabled={!baseServingCount || !isScaled}
+                onClick={() => setTargetServingCount(baseServingCount)}
+              >
+                Reset
+              </Button>
+            </Group>
+          )}
         </Group>
-        {!baseServingCount && (
+        {library && !baseServingCount && (
           <Text c="dimmed" size="xs" mb="xs">
             Add a numeric yield to this recipe to scale ingredient amounts.
           </Text>
@@ -211,20 +238,20 @@ export const RecipeDetail = ({
         </>
       )}
 
-      {recipe.related_recipes?.some((r) => r.relationship === "component") && (
+      {library?.relatedRecipes?.some((r) => r.relationship === "component") && (
         <>
           <Divider />
           <div>
             <Title order={4} mb="xs">Sub-recipes</Title>
             <Stack gap={4}>
-              {recipe.related_recipes
+              {library.relatedRecipes
                 .filter((r) => r.relationship === "component")
                 .map((r) => (
                   <Button
                     key={r.id}
                     variant="subtle"
                     size="sm"
-                    onClick={() => onSelectRecipe(r.id)}
+                    onClick={() => library.onSelectRecipe(r.id)}
                     justify="flex-start"
                     px={0}
                   >
@@ -236,20 +263,20 @@ export const RecipeDetail = ({
         </>
       )}
 
-      {recipe.related_recipes?.some((r) => r.relationship === "used_in") && (
+      {library?.relatedRecipes?.some((r) => r.relationship === "used_in") && (
         <>
           <Divider />
           <div>
             <Title order={4} mb="xs">Used in</Title>
             <Stack gap={4}>
-              {recipe.related_recipes
+              {library.relatedRecipes
                 .filter((r) => r.relationship === "used_in")
                 .map((r) => (
                   <Button
                     key={r.id}
                     variant="subtle"
                     size="sm"
-                    onClick={() => onSelectRecipe(r.id)}
+                    onClick={() => library.onSelectRecipe(r.id)}
                     justify="flex-start"
                     px={0}
                   >
@@ -261,13 +288,16 @@ export const RecipeDetail = ({
         </>
       )}
 
-      <Divider />
-
-      <Group justify="flex-end">
-        <Button color="red" variant="light" size="xs" onClick={() => void handleDelete()}>
-          Delete recipe
-        </Button>
-      </Group>
+      {library && (
+        <>
+          <Divider />
+          <Group justify="flex-end">
+            <Button color="red" variant="light" size="xs" onClick={() => void handleDelete()}>
+              Delete recipe
+            </Button>
+          </Group>
+        </>
+      )}
     </Stack>
   );
 };

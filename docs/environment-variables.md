@@ -7,6 +7,7 @@ Copy `.env.example` to `.env` and set values as needed.
 | `HTTP_ADDR` | `:8080` | Address the Go server listens on |
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5433/recipes?sslmode=disable` | PostgreSQL connection string |
 | `FRONTEND_DEV_PROXY_URL` | `` | Optional dev-only frontend proxy target, such as `http://localhost:5173` |
+| `PUBLIC_BASE_URL` | `` | Optional external HTTP(S) origin for recipe share links, such as `https://recipes.example.com`. When unset, links use the origin where the app is open. |
 | `EXTRACTOR` | `openai` | LLM backend to use when the app needs an LLM: `anthropic`, `openai`, or `local` |
 | `LLM_ONLY_EXTRACTION` | `false` | When `true`, skip JSON-LD and always use the configured LLM extractor; cloud providers require a valid API key |
 | `ANTHROPIC_API_KEY` | _(optional)_ | Anthropic API key; if unset, Anthropic cannot be used for fallback or LLM-only extraction |

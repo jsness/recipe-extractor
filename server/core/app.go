@@ -153,6 +153,18 @@ func (a *App) GetRecipe(ctx context.Context, profileID, id string) (RecipeDetail
 	}, nil
 }
 
+func (a *App) GetSharedRecipe(ctx context.Context, shareID string) (store.Recipe, error) {
+	return a.store.GetSharedRecipe(ctx, shareID)
+}
+
+func (a *App) GetRecipeShare(ctx context.Context, profileID, id string) (*string, error) {
+	return a.store.GetRecipeShare(ctx, profileID, id)
+}
+
+func (a *App) SetRecipeShare(ctx context.Context, profileID, id string, enabled, rotate bool) (*string, error) {
+	return a.store.SetRecipeShare(ctx, profileID, id, enabled, rotate)
+}
+
 func (a *App) GetRecipeExtraction(ctx context.Context, profileID, id string) (store.RecipeExtraction, error) {
 	return a.store.GetRecipeExtractionByID(ctx, profileID, id)
 }

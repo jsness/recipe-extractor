@@ -8,6 +8,7 @@ import (
 type Config struct {
 	HTTPAddr                string
 	FrontendDevProxyURL     string
+	PublicBaseURL           string
 	DatabaseURL             string
 	Extractor               string
 	LLMOnlyExtraction       bool
@@ -32,6 +33,7 @@ func LoadFromEnv() Config {
 	return Config{
 		HTTPAddr:                addr,
 		FrontendDevProxyURL:     getenv("FRONTEND_DEV_PROXY_URL", ""),
+		PublicBaseURL:           getenv("PUBLIC_BASE_URL", ""),
 		DatabaseURL:             db,
 		Extractor:               getenv("EXTRACTOR", "openai"),
 		LLMOnlyExtraction:       getenvBool("LLM_ONLY_EXTRACTION", false),

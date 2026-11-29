@@ -46,6 +46,7 @@ func main() {
 
 	h := httpapi.NewHandler(httpapi.Config{
 		FrontendDevProxyURL: cfg.FrontendDevProxyURL,
+		PublicBaseURL:       cfg.PublicBaseURL,
 	}, app, logger)
 
 	srv := &http.Server{

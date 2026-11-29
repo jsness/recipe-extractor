@@ -10,10 +10,12 @@ import (
 
 type Config struct {
 	FrontendDevProxyURL string
+	PublicBaseURL       string
 }
 
 func NewHandler(cfg Config, app *core.App, logger *log.Logger) http.Handler {
 	return internalapi.NewHandler(internalapi.Config{
 		FrontendDevProxyURL: cfg.FrontendDevProxyURL,
+		PublicBaseURL:       cfg.PublicBaseURL,
 	}, app, logger).Routes()
 }

@@ -40,8 +40,7 @@ export type RelatedRecipe = {
   relationship: "component" | "used_in";
 };
 
-export type Recipe = {
-  id: string;
+export type RecipeContent = {
   title: string;
   ingredients: IngredientGroup[];
   instructions: string[];
@@ -50,6 +49,14 @@ export type Recipe = {
   notes?: string;
   reminder?: string;
   source_url: string;
+};
+
+export type Recipe = RecipeContent & {
+  id: string;
   created_at: string;
   related_recipes?: RelatedRecipe[];
+};
+
+export type RecipeShare = {
+  url: string | null;
 };
