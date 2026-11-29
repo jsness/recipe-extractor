@@ -36,7 +36,7 @@ Extract recipe URLs into a searchable, profile-scoped library using JSON-LD, opt
 - `web/src/`: app state, shared `types.ts`, `components/`, `utils/`, `icons/`.
 - `docs/`: API, environment, module integration, script references.
 - `scripts/`: development, BOM check, destructive database reset utility.
-- `.github/workflows/docker-publish.yml`: publishes images for qualifying main/tag pushes; does not run tests.
+- `.github/workflows/docker-publish.yml`: publishes images on pushes that create a `vMAJOR.MINOR.PATCH` tag; does not run tests.
 
 ## Conventions
 
