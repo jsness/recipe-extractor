@@ -46,6 +46,8 @@ If you want to use Recipe Extractor from other devices, put it behind an access 
 
 Open a saved recipe and select **Share → Enable sharing** to get an unlisted, read-only link. Anyone with the link can view the current recipe and its Reminder. Use **Stop sharing** to revoke it or **Generate new link** to replace it.
 
+To send a recipe to another profile, open **Share**, choose a destination under **Copy to profile**, and select **Copy recipe**. The copy includes the current Reminder, which the destination profile can edit or remove. Public sharing starts off for the copy.
+
 When deploying through Cloudflare Tunnel, keep the hostname protected by Cloudflare Access and add narrowly scoped public exceptions for `/recipe/*`, `/api/public/recipes/*`, and the built frontend's `/assets/*`. Keep `/app` and **all** of `/api/v1/*` behind authentication, and restrict direct access to the origin. A profile ID selects a library and does not authenticate a request. Keep the public recipe pages and API out of Cloudflare cache rules that override origin headers so revoked links stop working on the next request. Set `PUBLIC_BASE_URL` to your external origin to copy that address even when working locally. See [Cloudflare application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/) and [public endpoint policies](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/).
 
 ## Documentation

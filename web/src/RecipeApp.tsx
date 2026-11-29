@@ -484,6 +484,7 @@ export const RecipeApp = () => {
             recipe={selectedRecipe}
             library={{
               profileId: activeProfileId,
+              profiles,
               recipeId: selectedRecipe.id,
               relatedRecipes: selectedRecipe.related_recipes,
               onBack: () => {

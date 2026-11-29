@@ -94,6 +94,18 @@ Each returns `200` with `{"url":"/recipe/{guid}"}` or `{"url":null}` when sharin
 
 Anonymous visitors use `/recipe/{guid}`. The page reads `GET /api/public/recipes/{guid}`, which supports no mutations and returns only recipe content, including the Reminder when present. Unknown, inactive, and revoked UUIDs return `404`. The response uses `Cache-Control: no-store`.
 
+### Copy a recipe to another profile
+
+`POST /api/v1/recipes/{id}/copy` uses the source profile's `X-Profile-Id` header and accepts a destination profile ID.
+
+```json
+{"destination_profile_id":"00000000-0000-4000-8000-000000000000"}
+```
+
+The endpoint returns `201` with `{"id":"<new recipe ID>"}`. The copy contains the saved recipe content, source URL, and current Reminder. Edits to either Reminder affect only that profile's copy. The copy starts with public sharing off and receives a separate GUID. Related recipes and extraction history stay with their original profiles.
+
+Malformed requests or selecting the source profile return `400`. A missing recipe, a recipe outside the source profile, or a missing destination returns `404`. A matching source URL in the destination returns `409` and preserves the destination recipe. No migration is required.
+
 ## Example: Create a Profile
 
 ```bash

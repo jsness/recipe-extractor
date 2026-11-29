@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Anchor, Badge, Button, Divider, Group, List, NumberInput, Paper, Stack, Text, Title } from "@mantine/core";
-import type { RecipeContent, RelatedRecipe } from "../types";
+import type { Profile, RecipeContent, RelatedRecipe } from "../types";
 import { RecipeReminder, RecipeReminderText } from "./RecipeReminder";
 import { RecipeShareDialog } from "./RecipeShareDialog";
 import { printRecipe } from "../utils/printRecipe";
@@ -11,6 +11,7 @@ type RecipeDetailProps = {
   library?: {
     recipeId: string;
     profileId: string;
+    profiles: Profile[];
     relatedRecipes?: RelatedRecipe[];
     onBack: () => void;
     onDelete: (id: string) => Promise<void>;
@@ -94,6 +95,7 @@ export const RecipeDetail = ({ recipe, library }: RecipeDetailProps) => {
               recipeId={library.recipeId}
               profileId={library.profileId}
               title={recipe.title}
+              profiles={library.profiles}
             />
           )}
           <Button

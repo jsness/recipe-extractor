@@ -1,16 +1,20 @@
 import { useRef, useState } from "react";
-import { Alert, Button, Group, Loader, Modal, Stack, Text, TextInput } from "@mantine/core";
-import type { RecipeShare } from "../types";
+import { Alert, Button, Divider, Group, Loader, Modal, Stack, Text, TextInput } from "@mantine/core";
+import type { Profile, RecipeShare } from "../types";
+import { CopyRecipeToProfile } from "./CopyRecipeToProfile";
 
 type RecipeShareDialogProps = {
   recipeId: string;
   profileId: string;
   title: string;
+  profiles: Profile[];
 };
 
 type ShareMethod = "GET" | "PUT" | "POST" | "DELETE";
 
-export const RecipeShareDialog = ({ recipeId, profileId, title }: RecipeShareDialogProps) => {
+export const RecipeShareDialog = ({
+  recipeId, profileId, title, profiles,
+}: RecipeShareDialogProps) => {
   const [opened, setOpened] = useState(false);
   const [share, setShare] = useState<RecipeShare>();
   const [pending, setPending] = useState<ShareMethod | null>(null);
@@ -78,6 +82,13 @@ export const RecipeShareDialog = ({ recipeId, profileId, title }: RecipeShareDia
       <Button variant="light" size="xs" onClick={openDialog}>Share</Button>
       <Modal opened={opened} onClose={() => setOpened(false)} title="Share recipe" centered>
         <Stack gap="sm">
+          <CopyRecipeToProfile
+            recipeId={recipeId}
+            profileId={profileId}
+            profiles={profiles}
+          />
+          <Divider />
+          <Text fw={600}>Public link</Text>
           <Text size="sm">Anyone with the link can view this recipe, including its Reminder.</Text>
           {pending === "GET" && <Loader size="sm" aria-label="Loading sharing settings" />}
           {error && (

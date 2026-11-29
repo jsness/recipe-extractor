@@ -165,6 +165,10 @@ func (a *App) SetRecipeShare(ctx context.Context, profileID, id string, enabled,
 	return a.store.SetRecipeShare(ctx, profileID, id, enabled, rotate)
 }
 
+func (a *App) CopyRecipeToProfile(ctx context.Context, profileID, recipeID, destinationID string) (string, error) {
+	return a.store.CopyRecipeToProfile(ctx, profileID, recipeID, destinationID)
+}
+
 func (a *App) GetRecipeExtraction(ctx context.Context, profileID, id string) (store.RecipeExtraction, error) {
 	return a.store.GetRecipeExtractionByID(ctx, profileID, id)
 }

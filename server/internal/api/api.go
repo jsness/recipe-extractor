@@ -56,6 +56,7 @@ func (h *Handler) Routes() http.Handler {
 		r.Put("/recipes/{id}/share", h.handleRecipeShare)
 		r.Post("/recipes/{id}/share", h.handleRecipeShare)
 		r.Delete("/recipes/{id}/share", h.handleRecipeShare)
+		r.Post("/recipes/{id}/copy", h.handleCopyRecipe)
 		r.Get("/recipe-extractions/{id}", h.handleGetRecipeExtraction)
 	})
 	r.Route("/api/public", func(r chi.Router) {
