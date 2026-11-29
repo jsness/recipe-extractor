@@ -38,7 +38,6 @@ export const ProfilePanel = ({
         onChange={onSelectProfile}
         placeholder={profiles.length === 0 ? "No profiles yet" : "Select a profile"}
         disabled={isLoadingProfiles || profiles.length === 0}
-        searchable
         clearable={false}
       />
 
