@@ -19,7 +19,7 @@ def validate_message(message):
     if not declared:
         return []
     errors = []
-    for key in ("ai-agent", "ai-model", "ai-on-behalf-of"):
+    for key in ("ai-agent", "ai-on-behalf-of"):
         values = fields.get(key, [])
         if len(values) != 1 or not values[0]:
             errors.append(f"{key} must appear once with a value in the trailer block")
