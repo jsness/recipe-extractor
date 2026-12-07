@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Country Sourdough | Weeknight Baking</title>
+  <script type="application/ld+json">
+    {
+      "@type": "Recipe",
+      "@id": "https://example.com/recipes/quick-crackers#recipe",
+      "name": "Quick Crackers",
+      "recipeIngredient": ["1 cup flour", "pinch of salt"],
+      "recipeInstructions": ["Mix the dough.", "Bake until golden."]
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Country Sourdough</h1>
+    <p>Readers often ask about the quick crackers too, but this page is about the sourdough.</p>
+    <script type="application/ld+json">
+      {
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://example.com/sourdough#page",
+            "mainEntity": {
+              "@id": "https://example.com/recipes/country-sourdough#recipe"
+            }
+          },
+          {
+            "@type": "Recipe",
+            "@id": "https://example.com/recipes/country-sourdough#recipe",
+            "name": "Country Sourdough",
+            "recipeIngredient": [
+              "3 cups bread flour",
+              "1 cup water",
+              "20 grams salt",
+              "10 grams active starter"
+            ],
+            "recipeInstructions": [
+              {"@type": "HowToStep", "text": "Mix flour, water, salt, and starter."},
+              {"@type": "HowToStep", "text": "Fold the dough every 30 minutes."},
+              {"@type": "HowToStep", "text": "Bake until deep golden."}
+            ]
+          }
+        ]
+      }
+    </script>
+  </main>
+</body>
+</html>

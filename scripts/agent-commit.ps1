@@ -1,6 +1,8 @@
 param(
   [Parameter(Mandatory = $true)]
   [string]$MessageFile,
+  [Parameter(Mandatory = $true)]
+  [string]$Agent,
   [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')]
   [string]$OnBehalfOf = 'jsness',
   [switch]$CheckOnly
@@ -11,10 +13,13 @@ $message = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $MessageFile
 if ([string]::IsNullOrWhiteSpace($message)) {
   throw 'Commit message must not be empty.'
 }
+if ([string]::IsNullOrWhiteSpace($Agent)) {
+  throw 'Agent identity must not be empty.'
+}
 
 # Git replaces existing values in the trailer block instead of duplicating them.
 $formatted = $message | git interpret-trailers --if-exists replace `
-  --trailer 'AI-Agent: OpenAI Codex' `
+  --trailer "AI-Agent: $Agent" `
   --trailer "AI-On-Behalf-Of: $OnBehalfOf"
 if ($LASTEXITCODE -ne 0) { throw 'Could not format commit trailers.' }
 

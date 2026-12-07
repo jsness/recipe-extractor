@@ -1,7 +1,10 @@
 package extractor
 
 import (
+	"context"
 	"encoding/json"
+	"io"
+	"log"
 	"reflect"
 	"strings"
 	"testing"
@@ -252,6 +255,170 @@ func TestTryParseJSONLD(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), tc.wantErr) {
 				t.Fatalf("tryParseJSONLD() error = %q, want containing %q", err.Error(), tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestJSONLDMainEntitySelection(t *testing.T) {
+	tests := []struct {
+		name      string
+		blocks    []string
+		wantTitle string
+		wantErr   string
+	}{
+		{
+			name: "prefers inline mainEntity over earlier unlinked recipe",
+			blocks: []string{`[{
+				"@type": "Recipe",
+				"name": "Recommended Crackers",
+				"recipeIngredient": ["flour"],
+				"recipeInstructions": ["Bake."]
+			}, {
+				"@type": "WebPage",
+				"mainEntity": {
+					"@type": "Recipe",
+					"name": "Featured Soup",
+					"recipeIngredient": ["water", "salt"],
+					"recipeInstructions": ["Boil."]
+				}
+			}]`},
+			wantTitle: "Featured Soup",
+		},
+		{
+			name: "resolves forward id reference to recipe in later script block",
+			blocks: []string{
+				`[{
+					"@type": "Recipe",
+					"name": "Unlinked Bread",
+					"recipeIngredient": ["flour"],
+					"recipeInstructions": ["Bake."]
+				}, {
+					"@type": "WebPage",
+					"mainEntity": {"@id": "https://example.com/recipes#pie"}
+				}]`,
+				`{"@graph": [{
+					"@type": "Recipe",
+					"@id": "https://example.com/recipes#pie",
+					"name": "Linked Pie",
+					"recipeIngredient": ["apples"],
+					"recipeInstructions": ["Bake."]
+				}]}`,
+			},
+			wantTitle: "Linked Pie",
+		},
+		{
+			name: "unresolved reference falls back to first valid recipe",
+			blocks: []string{`[{
+				"@type": "Recipe",
+				"name": "Fallback Cake",
+				"recipeIngredient": ["sugar"],
+				"recipeInstructions": ["Mix."]
+			}, {
+				"@type": "WebPage",
+				"mainEntity": {"@id": "https://example.com/recipes#missing"}
+			}]`},
+			wantTitle: "Fallback Cake",
+		},
+		{
+			name: "reference to non-recipe object falls back",
+			blocks: []string{`{"@graph": [{
+				"@type": "WebPage",
+				"@id": "https://example.com/page",
+				"mainEntity": {"@id": "https://example.com/page"}
+			}, {
+				"@type": "Recipe",
+				"name": "Only Real Recipe",
+				"recipeIngredient": ["rice"],
+				"recipeInstructions": ["Cook."]
+			}]}`},
+			wantTitle: "Only Real Recipe",
+		},
+		{
+			name: "reference to invalid recipe falls back past it",
+			blocks: []string{`[{
+				"@type": "Recipe",
+				"name": "Valid Soup",
+				"recipeIngredient": ["water"],
+				"recipeInstructions": ["Boil."]
+			}, {
+				"@type": "Recipe",
+				"@id": "https://example.com/recipes#stub",
+				"name": "Stub"
+			}, {
+				"@type": "Article",
+				"mainEntity": {"@id": "https://example.com/recipes#stub"}
+			}]`},
+			wantTitle: "Valid Soup",
+		},
+		{
+			name: "skips malformed script and considers later scripts",
+			blocks: []string{
+				`{"@type": "Recipe",`,
+				`{"@graph": [{
+					"@type": "WebPage",
+					"mainEntity": {"@id": "https://example.com/recipes#later"}
+				}, {
+					"@type": "Recipe",
+					"@id": "https://example.com/recipes#later",
+					"name": "Later Recipe",
+					"recipeIngredient": ["oats"],
+					"recipeInstructions": ["Mix."]
+				}]}`,
+			},
+			wantTitle: "Later Recipe",
+		},
+		{
+			name: "accepts array mainEntity and skips unresolved entries",
+			blocks: []string{`{"@type": "WebPage", "mainEntity": [
+				{"@id": "https://example.com/recipes#missing"},
+				{
+					"@type": "Recipe",
+					"name": "Array Pick",
+					"recipeIngredient": ["tea"],
+					"recipeInstructions": ["Steep."]
+				}
+			]}`},
+			wantTitle: "Array Pick",
+		},
+		{
+			name: "keeps first valid recipe when no mainEntity exists",
+			blocks: []string{
+				`{"@type": "Recipe", "name": "First", "recipeIngredient": ["a"], "recipeInstructions": ["x"]}`,
+				`{"@type": "Recipe", "name": "Second", "recipeIngredient": ["b"], "recipeInstructions": ["y"]}`,
+			},
+			wantTitle: "First",
+		},
+		{
+			name:    "no blocks",
+			blocks:  nil,
+			wantErr: "no JSON-LD blocks",
+		},
+		{
+			name:    "malformed scripts only",
+			blocks:  []string{`{`, `{"@type":`},
+			wantErr: "unmarshal",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ext := NewJSONLDExtractor(nil, log.New(io.Discard, "", 0))
+			got, err := ext.NormalizeRecipe(context.Background(), Input{JSONLD: tc.blocks})
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatalf("NormalizeRecipe() error = %v, want nil", err)
+				}
+				if got.Title != tc.wantTitle {
+					t.Fatalf("NormalizeRecipe() title = %q, want %q", got.Title, tc.wantTitle)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("NormalizeRecipe() error = nil, want %q", tc.wantErr)
+			}
+			if !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("NormalizeRecipe() error = %q, want containing %q", err.Error(), tc.wantErr)
 			}
 		})
 	}
