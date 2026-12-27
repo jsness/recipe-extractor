@@ -15,14 +15,15 @@ import { RecipeList } from "./components/RecipeList";
 import { WeeklyPlanner } from "./components/WeeklyPlanner";
 import { RecipeDetail } from "./components/RecipeDetail";
 import GithubLogo from "./icons/GithubLogo";
-import { loadRecipeSort, RECIPE_SORT_STORAGE_KEY, sortRecipes } from "./utils/sortRecipes";
+import { loadRecipeSort, RECIPE_SORT_STORAGE_KEY } from "./utils/sortRecipes";
+import { emptySearch } from "./utils/useRecipeSearch";
 
 const EMPTY_RECIPES: RecipeSummary[] = [];
 const ACTIVE_PROFILE_STORAGE_KEY = "recipe-extractor.active-profile-id";
 
 export const RecipeApp = () => {
   const [url, setURL] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [search, setSearch] = useState(emptySearch);
   const [sortOrder, setSortOrder] = useState(loadRecipeSort);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
@@ -53,17 +54,10 @@ export const RecipeApp = () => {
   const recipeContext = useRef(0);
 
   const terminalStatuses = useMemo(() => new Set(["done", "failed"]), []);
-  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const activeProfile = useMemo(
     () => profiles.find((profile) => profile.id === activeProfileId) ?? null,
     [activeProfileId, profiles],
   );
-  const visibleRecipes = useMemo(() => {
-    const matchingRecipes = normalizedSearchQuery === ""
-      ? recipes
-      : recipes.filter((recipe) => recipe.title.toLowerCase().includes(normalizedSearchQuery));
-    return sortRecipes(matchingRecipes, sortOrder);
-  }, [normalizedSearchQuery, recipes, sortOrder]);
 
   useEffect(() => {
     try {
@@ -174,7 +168,7 @@ export const RecipeApp = () => {
     setSelectedRecipe(null);
     setExtraction(null);
     setNewRecipeId(null);
-    setSearchQuery("");
+    setSearch(emptySearch);
     setSubmitError("");
 
     loadRecipes(activeProfileId).catch((error) => {
@@ -559,25 +553,25 @@ export const RecipeApp = () => {
             recipes={recipes}
             showPlanner={showPlanner && !selectedRecipe}
             onView={handleViewRecipe}
-            renderLibrary={(menu) => !selectedRecipe && (
-              (recipes.length > 0 || searchQuery.trim() !== "") && (
-                <RecipeList
-                  menu={menu}
-                  recipes={visibleRecipes}
-                  loadingRecipeId={loadingRecipeId}
-                  onView={handleViewRecipe}
-                  newRecipeId={newRecipeId}
-                  searchQuery={searchQuery}
-                  setSearchQuery={setSearchQuery}
-                  sortOrder={sortOrder}
-                  onSortChange={setSortOrder}
-                />
-              )
+            renderLibrary={(menu) => !selectedRecipe && recipes.length > 0 && (
+              <RecipeList
+                menu={menu}
+                profileId={activeProfileId}
+                recipes={recipes}
+                loadingRecipeId={loadingRecipeId}
+                onView={handleViewRecipe}
+                newRecipeId={newRecipeId}
+                search={search}
+                setSearch={setSearch}
+                sortOrder={sortOrder}
+                onSortChange={setSortOrder}
+              />
             )}
           />
         )}
 
-        {!showPlanner && activeProfileId && recipes.length === 0 && searchQuery.trim() === "" && !selectedRecipe && !isLoadingProfiles && (
+        {!showPlanner && activeProfileId && recipes.length === 0 && !selectedRecipe
+          && !isLoadingProfiles && (
           <Text c="dimmed" size="sm">
             No recipes saved for this profile yet.
           </Text>

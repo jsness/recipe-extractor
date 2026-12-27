@@ -10,6 +10,7 @@ The library API lives under `/api/v1`. It relies on the deployment's authenticat
 | `GET` | `/api/v1/recipe-extractions/{id}` | Poll extraction status. Status values: `queued`, `extracting`, `done`, `failed`. |
 | `GET` | `/api/v1/archived-snapshot?url=...` | Find an available Wayback snapshot. Returns `archived_url` and `timestamp`, or `404` when none is available. |
 | `GET` | `/api/v1/recipes` | List saved recipes for the active profile. Requires header `X-Profile-Id`. |
+| `GET` | `/api/v1/recipes/search` | Search summaries within the active profile. Requires `X-Profile-Id`. |
 | `GET` | `/api/v1/recipes/{id}` | Get full recipe details for the active profile. Requires header `X-Profile-Id`. |
 | `DELETE` | `/api/v1/recipes/{id}` | Delete a saved recipe in the active profile. Requires header `X-Profile-Id`. Returns `204` on success and `404` if the recipe does not exist. |
 | `PATCH` | `/api/v1/recipes/{id}/reminder` | Save or remove a user reminder. Requires `X-Profile-Id`. Body: `{"reminder":"Use less salt next time."}`. Returns updated recipe details. |
@@ -44,11 +45,28 @@ active profile. Extraction updates preserve it. It is not the source publication
 extraction job creation, or archive capture date. The list remains newest first
 by default; an empty profile returns `[]`.
 
-The recipe library's **Sort by** control offers title A to Z, title Z to A,
-extracted newest first, and extracted oldest first. Sorting happens in the browser
-after title filtering and does not require additional requests. The browser remembers
-the selection across reloads and profile switches. Date comparisons use the full
-timestamp. This additive response field needs no database migration.
+The unfiltered library sorts locally and remembers the chosen title or extraction order across reloads and profile switches. Weekly Menu continues to use the full list.
+
+## Recipe search
+
+`GET /api/v1/recipes/search` requires `X-Profile-Id`. The Go entry point is `app.SearchRecipes(ctx, profileID, core.RecipeSearch{...})`. No new migration or PostgreSQL extension is required.
+
+| Parameter | Meaning |
+|---|---|
+| `q` | Search titles, ingredient lines and personal Reminders. |
+| `include` | Repeat once per required ingredient. |
+| `match` | `all` (default) or `any` for included ingredients. |
+| `exclude` | Repeat to exclude recipes matching any listed ingredient. |
+| `has_reminder` | `true` or `false`. Omit for either. |
+| `reminder` | Case-insensitive substring of the personal Reminder. |
+| `sort` | `relevance` (default), `title-asc`, `title-desc`, `extracted-asc`, or `extracted-desc`. |
+| `limit`, `offset` | Page size 1–100 (default 20) and zero-based offset (default 0). |
+
+Filters combine with AND. Each ingredient term must match a single ingredient line. Different terms can match different lines. PostgreSQL English full-text matching handles word order and stemming. Selected whole ingredient names expand to aliases, including chuck roast and beef chuck. Group headings and instructions are excluded. Relevance ranks exact titles, title substrings, full-text title matches, ingredient matches and then Reminder substrings. Ties use newest first, then title and ID.
+
+For example, `/api/v1/recipes/search?include=chicken&include=spinach&exclude=celery` requests both chicken and spinach without celery. Use `?q=chuck+roast` to search all fields. Each response contains `total` before pagination and a `results` array of summaries, optionally including `matched_ingredients` (original lines) and `matched_reminder` (true). An empty page returns `results: []`.
+
+Text terms are limited to 150 characters each and at most 20 combined include/exclude terms. Invalid limits, unsupported filter modes and empty ingredient terms return HTTP 400.
 
 ## Recipe reminders
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/jsness/recipe-extractor/server/core"
 	"github.com/jsness/recipe-extractor/server/internal/frontend"
+	"github.com/jsness/recipe-extractor/server/store"
 )
 
 type Config struct {
@@ -52,6 +53,7 @@ func (h *Handler) Routes() http.Handler {
 		r.Get("/archived-snapshot", h.handleGetArchivedSnapshot)
 		r.Post("/recipes", h.handleCreateRecipe)
 		r.Get("/recipes", h.handleListRecipes)
+		r.Get("/recipes/search", h.handleSearchRecipes)
 		r.Get("/recipes/{id}", h.handleGetRecipe)
 		r.Delete("/recipes/{id}", h.handleDeleteRecipe)
 		r.Patch("/recipes/{id}/reminder", h.handleUpdateRecipeReminder)
@@ -177,6 +179,13 @@ func (h *Handler) handleGetArchivedSnapshot(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+func summarizeRecipe(r store.RecipeSummary) recipeSummaryResponse {
+	return recipeSummaryResponse{
+		ID: r.ID, Title: r.Title, CreatedAt: r.CreatedAt,
+		OriginalServings: core.DetectedServings(r.Yield), Reminder: r.Reminder,
+	}
+}
+
 func (h *Handler) handleListRecipes(w http.ResponseWriter, r *http.Request) {
 	profileID, ok := profileIDFromRequest(w, r)
 	if !ok {
@@ -192,10 +201,7 @@ func (h *Handler) handleListRecipes(w http.ResponseWriter, r *http.Request) {
 
 	resp := make([]recipeSummaryResponse, len(recipes))
 	for i, r := range recipes {
-		resp[i] = recipeSummaryResponse{
-			ID: r.ID, Title: r.Title, CreatedAt: r.CreatedAt,
-			OriginalServings: core.DetectedServings(r.Yield), Reminder: r.Reminder,
-		}
+		resp[i] = summarizeRecipe(r)
 	}
 
 	writeJSON(w, http.StatusOK, resp)

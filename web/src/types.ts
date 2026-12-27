@@ -81,3 +81,11 @@ export type WeeklyPlan = {
   default_servings: number;
   meals: PlannedMeal[];
 };
+
+export type RecipeSearchPage = {
+  total: number;
+  results: (RecipeSummary & {
+    matched_ingredients?: string[];
+    matched_reminder?: boolean;
+  })[];
+};
