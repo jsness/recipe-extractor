@@ -12,10 +12,12 @@ import { ExtractForm } from "./components/ExtractForm";
 import { ExtractionCard } from "./components/ExtractionCard";
 import { ProfilePanel } from "./components/ProfilePanel";
 import { RecipeList } from "./components/RecipeList";
+import { WeeklyPlanner } from "./components/WeeklyPlanner";
 import { RecipeDetail } from "./components/RecipeDetail";
 import GithubLogo from "./icons/GithubLogo";
 import { loadRecipeSort, RECIPE_SORT_STORAGE_KEY, sortRecipes } from "./utils/sortRecipes";
 
+const EMPTY_RECIPES: RecipeSummary[] = [];
 const ACTIVE_PROFILE_STORAGE_KEY = "recipe-extractor.active-profile-id";
 
 export const RecipeApp = () => {
@@ -36,7 +38,16 @@ export const RecipeApp = () => {
     (ExtractionStatusResponse & { inputURL: string }) | null
   >(null);
   const [isExtractionDismissed, setIsExtractionDismissed] = useState(false);
-  const [recipes, setRecipes] = useState<RecipeSummary[]>([]);
+  const [library, setLibrary] = useState<{
+    profileId: string;
+    recipes: RecipeSummary[];
+  } | null>(null);
+  const currentLibraryProfile = useRef<string | null>(null);
+  const libraryRequest = useRef(0);
+  const recipes = library?.profileId === activeProfileId ? library.recipes : EMPTY_RECIPES;
+  const [plannerProfileId, setPlannerProfileId] = useState<string | null>(null);
+  const [view, setView] = useState<"library" | "planner">("library");
+  const showPlanner = view === "planner" && plannerProfileId === activeProfileId;
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [loadingRecipeId, setLoadingRecipeId] = useState<string | null>(null);
   const [newRecipeId, setNewRecipeId] = useState<string | null>(null);
@@ -91,13 +102,18 @@ export const RecipeApp = () => {
   };
 
   const loadRecipes = async (profileId: string) => {
+    if (currentLibraryProfile.current !== profileId) return;
+    const request = ++libraryRequest.current;
     const res = await fetch("/api/v1/recipes", {
       headers: profileHeaders(profileId),
     });
     if (!res.ok) {
       throw new Error(`Failed to load recipes (${res.status})`);
     }
-    setRecipes((await res.json()) as RecipeSummary[]);
+    const list = (await res.json()) as RecipeSummary[];
+    if (request === libraryRequest.current && currentLibraryProfile.current === profileId) {
+      setLibrary({ profileId, recipes: list });
+    }
   };
 
   useEffect(() => {
@@ -144,9 +160,11 @@ export const RecipeApp = () => {
   }, [extraction]);
 
   useEffect(() => {
+    currentLibraryProfile.current = activeProfileId;
     setIsExtractionDismissed(false);
     if (activeProfileId == null) {
-      setRecipes([]);
+      ++libraryRequest.current;
+      setLibrary(null);
       setSelectedRecipe(null);
       setExtraction(null);
       setNewRecipeId(null);
@@ -324,6 +342,14 @@ export const RecipeApp = () => {
       throw new Error(message);
     }
     const updatedRecipe = (await res.json()) as Recipe;
+    setLibrary((current) => {
+      if (!current || current.profileId !== activeProfileId) return current;
+      return {
+        ...current,
+        recipes: current.recipes.map((recipe) =>
+          recipe.id === id ? { ...recipe, reminder: updatedRecipe.reminder } : recipe),
+      };
+    });
     if (context !== recipeContext.current) return false;
     setSelectedRecipe((current) => current?.id === id ? updatedRecipe : current);
     return true;
@@ -405,12 +431,14 @@ export const RecipeApp = () => {
   const handleSelectProfile = (profileId: string | null) => {
     ++recipeContext.current;
     setLoadingRecipeId(null);
+    setView("library");
+    setPlannerProfileId(null);
     setActiveProfileId(profileId);
     setIsProfilePanelVisible(profileId == null);
   };
 
   return (
-    <Container size="sm" pt="xl">
+    <Container size={showPlanner ? "md" : "sm"} pt="xl">
       <Stack gap="lg">
         <div>
           <Group justify="space-between" align="flex-start">
@@ -454,6 +482,34 @@ export const RecipeApp = () => {
         )}
 
         {activeProfileId && (
+          <Group gap="xs" aria-label="Recipe app views">
+            <Button
+              variant={showPlanner ? "subtle" : "light"}
+              aria-pressed={!showPlanner}
+              onClick={() => setView("library")}
+            >
+              Recipes
+            </Button>
+            <Button
+              variant={showPlanner ? "light" : "subtle"}
+              aria-pressed={showPlanner}
+              onClick={() => {
+                setPlannerProfileId(activeProfileId);
+                setView("planner");
+              }}
+            >
+              Weekly Plan
+            </Button>
+          </Group>
+        )}
+
+        {activeProfileId && plannerProfileId === activeProfileId && (
+          <div hidden={!showPlanner}>
+            <WeeklyPlanner key={activeProfileId} profileId={activeProfileId} recipes={recipes} />
+          </div>
+        )}
+
+        {!showPlanner && activeProfileId && (
           <ExtractForm
             url={url}
             setURL={setURL}
@@ -478,7 +534,7 @@ export const RecipeApp = () => {
           />
         )}
 
-        {activeProfileId && selectedRecipe ? (
+        {!showPlanner && activeProfileId && selectedRecipe ? (
           <RecipeDetail
             key={`${activeProfileId}:${selectedRecipe.id}`}
             recipe={selectedRecipe}
@@ -497,7 +553,7 @@ export const RecipeApp = () => {
               onSaveReminder: handleSaveReminder,
             }}
           />
-        ) : activeProfileId ? (
+        ) : !showPlanner && activeProfileId ? (
           (recipes.length > 0 || searchQuery.trim() !== "") && (
             <RecipeList
               recipes={visibleRecipes}
@@ -512,7 +568,7 @@ export const RecipeApp = () => {
           )
         ) : null}
 
-        {activeProfileId && recipes.length === 0 && searchQuery.trim() === "" && !selectedRecipe && !isLoadingProfiles && (
+        {!showPlanner && activeProfileId && recipes.length === 0 && searchQuery.trim() === "" && !selectedRecipe && !isLoadingProfiles && (
           <Text c="dimmed" size="sm">
             No recipes saved for this profile yet.
           </Text>

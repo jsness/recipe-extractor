@@ -1,0 +1,6 @@
+@media (max-width: 48em), (pointer: coarse) {
+  /* iOS Safari zooms on focus when a form control's text is smaller than 16px. */
+  :is(input, select, textarea).mantine-Input-input {
+    font-size: max(1rem, 16px);
+  }
+}

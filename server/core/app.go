@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	migratelite "github.com/jsness/go-migrate-lite"
 
+	"github.com/jsness/recipe-extractor/server/extractor"
 	"github.com/jsness/recipe-extractor/server/internal/db"
 	"github.com/jsness/recipe-extractor/server/migrations"
 	"github.com/jsness/recipe-extractor/server/store"
@@ -29,11 +30,12 @@ type RecipeDetail struct {
 }
 
 type App struct {
-	pool     *pgxpool.Pool
-	ownsPool bool
-	store    *store.Store
-	worker   *worker.Worker
-	wayback  *wayback.Client
+	pool         *pgxpool.Pool
+	ownsPool     bool
+	store        *store.Store
+	worker       *worker.Worker
+	wayback      *wayback.Client
+	groceryModel *extractor.AnthropicExtractor
 }
 
 func Open(ctx context.Context, cfg Config, logger *log.Logger) (*App, error) {
@@ -63,12 +65,19 @@ func New(pool *pgxpool.Pool, cfg Config, logger *log.Logger) (*App, error) {
 		return nil, err
 	}
 
-	return &App{
+	app := &App{
 		pool:    pool,
 		store:   s,
 		worker:  w,
 		wayback: wayback.NewWithLogger(10*time.Second, logger),
-	}, nil
+	}
+	if strings.TrimSpace(cfg.AnthropicAPIKey) != "" && strings.TrimSpace(cfg.AnthropicModel) != "" {
+		app.groceryModel = extractor.NewAnthropic(extractor.AnthropicConfig{
+			APIKey: cfg.AnthropicAPIKey, Model: cfg.AnthropicModel,
+			Timeout: time.Duration(cfg.AnthropicTimeoutSeconds) * time.Second,
+		})
+	}
+	return app, nil
 }
 
 func Migrate(ctx context.Context, pool *pgxpool.Pool, logger *log.Logger) error {

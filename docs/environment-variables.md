@@ -29,3 +29,9 @@ Copy `.env.example` to `.env` and set values as needed.
 > With `LLM_ONLY_EXTRACTION=false`, extraction remains JSON-LD first with optional LLM fallback. With `LLM_ONLY_EXTRACTION=true`, the server fails to start unless the selected LLM provider is configured. `EXTRACTOR=local` does not require an API key.
 >
 > When running Recipe Extractor in Docker and a local LLM server on the host, set `LOCAL_LLM_BASE_URL` to a host-reachable address such as `http://host.docker.internal:11434/v1`.
+
+
+Grocery suggestions use the existing Anthropic API key, model, and timeout,
+independently of the extraction provider. A request is made only when a user
+asks for a suggestion on an ingredient that needs review. A saved, confirmed
+interpretation can be offered again without contacting Anthropic.

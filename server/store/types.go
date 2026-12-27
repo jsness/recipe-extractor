@@ -54,6 +54,8 @@ type RecipeInput struct {
 type RecipeSummary struct {
 	ID        string
 	Title     string
+	Yield     *string
+	Reminder  *string
 	CreatedAt time.Time
 }
 
