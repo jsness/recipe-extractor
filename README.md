@@ -38,9 +38,17 @@ For hot reload, copy `.env.example` to `.env`, optionally set `ANTHROPIC_API_KEY
 
 The dev scripts start Go on port 8081 and Vite on port 5174. Open **http://localhost:8081/app** for hot reload.
 
+## Recipe search
+
+Search **Recipes** by title, ingredient or personal Reminder. For example, searching for **chuck roast** also finds recipes listing **beef chuck**. Matching lines appear below the recipe title. Title matches rank first.
+
+Open **Filters** to include or exclude ingredients, separated by commas. Enter **chicken, spinach** and choose whether you want both or either. You can also find recipes with or without Reminders, or search just the Reminder text. Filters apply to the active profile and leave the Weekly Menu picker unchanged.
+
+Search uses PostgreSQL and a small built-in alias list. It needs no AI provider or additional configuration. Ingredient filters match saved wording, including optional ingredients and alternatives. Check the complete recipe for dietary restrictions.
+
 ## Weekly Menu
 
-Each profile has its own menu for each Monday–Sunday week. Open **Weekly Menu** to choose a week and search your library, or select **Add to menu** beside a recipe in **Recipes**. The date above the recipe list shows which week you're editing. Each recipe can be added once per week.
+Each profile has its own menu for each Monday–Sunday week. Open **Weekly Menu** to choose a week and search your library, or select the **Add to menu** calendar icon beside a recipe in **Recipes**. The date above the recipe list shows which week you're editing. Each recipe can be added once per week.
 
 - Select a meal title to open the recipe. **Back to Weekly Menu** returns to the selected week.
 - Use the meal’s **•••** menu to assign a day, adjust servings, or remove it. Meals use the original recipe yield by default. A meal override takes priority over the weekly serving override.

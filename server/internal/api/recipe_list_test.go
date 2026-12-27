@@ -32,7 +32,8 @@ func TestRecipeSummaryJSON(t *testing.T) {
 }
 
 // Use a disposable database, as in TestReminderIntegration.
-func TestRecipeListIntegration(t *testing.T) {
+func recipeLibrary(t *testing.T) (*core.App, store.Profile, store.Profile, http.Handler) {
+	t.Helper()
 	databaseURL := os.Getenv("RECIPE_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("RECIPE_TEST_DATABASE_URL is not set")
@@ -42,7 +43,7 @@ func TestRecipeListIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	logger := log.New(io.Discard, "", 0)
 	if err := core.Migrate(ctx, pool, logger); err != nil {
 		t.Fatal(err)
@@ -55,15 +56,21 @@ func TestRecipeListIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `DELETE FROM profiles WHERE id = $1`, profile.ID)
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM profiles WHERE id = $1`, profile.ID) })
 	other, err := app.CreateProfile(ctx, "Other recipe list test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `DELETE FROM profiles WHERE id = $1`, other.ID)
-	defer pool.Exec(ctx, `DELETE FROM recipes WHERE profile_id IN ($1, $2)`, profile.ID, other.ID)
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM profiles WHERE id = $1`, other.ID) })
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM recipes WHERE profile_id IN ($1, $2)`, profile.ID, other.ID) })
 
-	routes := NewHandler(Config{}, app, logger).Routes()
+	return app, profile, other, NewHandler(Config{}, app, logger).Routes()
+}
+
+func TestRecipeListIntegration(t *testing.T) {
+	app, profile, other, routes := recipeLibrary(t)
+	ctx := context.Background()
+	pool := app.Store().Pool
 	list := func(profileID string) []recipeSummaryResponse {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/recipes", nil)
@@ -123,7 +130,7 @@ func TestRecipeListIntegration(t *testing.T) {
 		t.Fatalf("other profile list leaked recipes: %+v", got)
 	}
 
-	_, err = app.Store().UpsertRecipe(ctx, profile.ID, store.RecipeInput{
+	_, err := app.Store().UpsertRecipe(ctx, profile.ID, store.RecipeInput{
 		Title: "Updated", SourceURL: "https://example.com/" + profile.ID + "/Older",
 		Ingredients: []store.IngredientGroup{}, Instructions: []string{},
 	})
