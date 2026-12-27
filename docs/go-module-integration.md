@@ -105,6 +105,7 @@ The `core.App` type exposes reusable operations that do not require the built-in
 
 - `CreateRecipeExtraction`
 - `ListRecipes`
+- `GetWeeklyPlan` and `SaveWeeklyMenu` for [profile-specific weekly menus](api-reference.md#weekly-menu)
 - `GetRecipe`
 - `GetRecipeExtraction`
 - `DeleteRecipe`
@@ -113,7 +114,7 @@ The `core.App` type exposes reusable operations that do not require the built-in
 Example:
 
 ```go
-detail, err := app.GetRecipe(ctx, recipeID)
+detail, err := app.GetRecipe(ctx, profileID, recipeID)
 if err != nil {
 	if recipecore.IsNotFound(err) {
 		// handle 404 equivalent

@@ -105,6 +105,10 @@ func TestRecipeListIntegration(t *testing.T) {
 	olderID := create(profile.ID, "Older", older)
 	newerID := create(profile.ID, "Newer", newer)
 	otherID := create(other.ID, "Other", newer.Add(time.Hour))
+	reminder := "Double the cream."
+	if err := app.Store().UpdateRecipeReminder(ctx, profile.ID, newerID, &reminder); err != nil {
+		t.Fatal(err)
+	}
 	got := list(profile.ID)
 	if len(got) != 2 || got[0].ID != newerID || got[1].ID != olderID {
 		t.Fatalf("expected only active profile recipes, newest first: %+v", got)
@@ -112,7 +116,10 @@ func TestRecipeListIntegration(t *testing.T) {
 	if got[0].Title != "Newer" || !got[0].CreatedAt.Equal(newer) || !got[1].CreatedAt.Equal(older) {
 		t.Fatalf("timestamps or title did not survive store and response mapping: %+v", got)
 	}
-	if got := list(other.ID); len(got) != 1 || got[0].ID != otherID {
+	if got[0].Reminder == nil || *got[0].Reminder != reminder || got[1].Reminder != nil {
+		t.Fatalf("unexpected reminders in recipe list: %+v", got)
+	}
+	if got := list(other.ID); len(got) != 1 || got[0].ID != otherID || got[0].Reminder != nil {
 		t.Fatalf("other profile list leaked recipes: %+v", got)
 	}
 

@@ -25,7 +25,9 @@ for limits and diagnostics.
 
 ## Recipe list and sorting
 
-`GET /api/v1/recipes` returns summaries containing `id`, `title`, and `created_at`:
+`GET /api/v1/recipes` returns summaries containing `id`, `title`, `created_at`, and
+`original_servings` when the recipe yield gives a single serving count. It also
+includes `reminder` when the profile has saved one:
 
 ```json
 [
@@ -56,7 +58,8 @@ so it applies the migration and exposes the renamed endpoint.
 
 Recipe details include an optional `reminder` string, separate from extracted `notes`.
 Reminders are written by users and are preserved during extraction updates. A reminder
-appears above Ingredients in the UI and in printed recipes.
+appears above Ingredients in the UI, in printed recipes, and on the recipe’s
+meal card in Weekly Menu.
 
 Use `PATCH /api/v1/recipes/{id}/reminder` with `Content-Type: application/json` and
 the active profile's `X-Profile-Id` header to add or edit a reminder:
@@ -153,3 +156,18 @@ curl http://localhost:8080/api/v1/recipe-extractions/a1b2c3d4-... \
   "recipe_id": "e5f6g7h8-..."
 }
 ```
+
+## Weekly Menu
+
+Migration `008_weekly_plans.sql` stores an ordered menu per profile and Monday.
+Send `X-Profile-Id` and use an ISO Monday date for `{week}`, e.g. `2026-12-14`.
+
+- `GET /api/v1/weekly-plans/{week}` returns `week_start`, `revision`, `default_servings` and `meals`. An unsaved week starts at revision 0.
+- `PUT /api/v1/weekly-plans/{week}` saves the ordered menu with its current `revision`. A stale revision returns 409. Reload the week before retrying.
+
+Send up to 35 meals. Use `recipe_id` for new entries and retain the returned meal `id` for existing entries.
+An optional `day` runs from Monday (0) to Sunday (6), or null for any day.
+A meal's `servings` overrides the week's `default_servings` (1–100). Zero or omitted means inherit, falling back to the recipe as written.
+The response includes the saved title, yield, original ingredient groups and detected `original_servings` for each meal.
+Use `base_servings` (1–10000) to specify the original count manually.
+The clipboard export includes these original quantities, serving targets and current Reminders from the recipe library.

@@ -27,9 +27,11 @@ type profileResponse struct {
 }
 
 type recipeSummaryResponse struct {
-	ID        string    `json:"id"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"created_at"`
+	ID               string    `json:"id"`
+	Title            string    `json:"title"`
+	CreatedAt        time.Time `json:"created_at"`
+	OriginalServings int       `json:"original_servings,omitempty"`
+	Reminder         *string   `json:"reminder,omitempty"`
 }
 
 type relatedRecipeResponse struct {

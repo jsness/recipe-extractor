@@ -36,9 +36,18 @@ For hot reload, copy `.env.example` to `.env`, optionally set `ANTHROPIC_API_KEY
 .\scripts\dev.ps1
 ```
 
-The Go server runs on `:8080` and the Vite dev server runs on `:5173` (proxies `/api/*` to the backend automatically).
+The dev scripts start Go on port 8081 and Vite on port 5174. Open **http://localhost:8081/app** for hot reload.
 
-Both dev scripts also set `FRONTEND_DEV_PROXY_URL=http://localhost:5173` for the local Go server process, so you can open the app at **http://localhost:8080** while still using Vite hot reload behind the scenes.
+## Weekly Menu
+
+Each profile has its own menu for each Monday–Sunday week. Open **Weekly Menu** to choose a week and search your library, or select **Add to menu** beside a recipe in **Recipes**. The date above the recipe list shows which week you're editing. Each recipe can be added once per week.
+
+- Select a meal title to open the recipe. **Back to Weekly Menu** returns to the selected week.
+- Use the meal’s **•••** menu to assign a day, adjust servings, or remove it. Meals use the original recipe yield by default. A meal override takes priority over the weekly serving override.
+- Changes save automatically. **Clear week** asks for confirmation and removes the meals for the selected week. It keeps the weekly serving override and all saved recipes.
+- **Copy menu & ingredients** copies the original ingredient amounts, planned servings, and personal Reminders as text. Paste it into a shopping note or ask an assistant to consolidate the ingredients and scale them to the planned servings. If clipboard access is unavailable, select and copy the text manually.
+
+On upgrade to v1.18.0, the server applies `008_weekly_plans.sql` at startup to create the weekly menu table. Weekly Menu uses the existing PostgreSQL connection and requires no additional configuration.
 
 ## Remote Access
 

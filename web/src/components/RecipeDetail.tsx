@@ -14,6 +14,7 @@ type RecipeDetailProps = {
     profiles: Profile[];
     relatedRecipes?: RelatedRecipe[];
     onBack: () => void;
+    backLabel: string;
     onDelete: (id: string) => Promise<void>;
     onSelectRecipe: (id: string) => void;
     onSaveReminder: (id: string, reminder: string) => Promise<boolean>;
@@ -81,7 +82,7 @@ export const RecipeDetail = ({ recipe, library }: RecipeDetailProps) => {
       <Group justify={library ? "space-between" : "flex-end"} align="center">
         {library && (
           <Button variant="subtle" size="sm" onClick={library.onBack} w="fit-content" px={0}>
-            {"<- Back to recipes"}
+            ← {library.backLabel}
           </Button>
         )}
         <Group gap="xs">

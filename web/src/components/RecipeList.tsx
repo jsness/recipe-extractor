@@ -1,8 +1,10 @@
 import { Badge, Button, Card, Flex, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
+import type { MenuShortcut } from "./WeeklyPlanner";
 import { RecipeSummary } from "../types";
 import { isRecipeSort, RECIPE_SORT_OPTIONS, type RecipeSort } from "../utils/sortRecipes";
 
 type RecipeListProps = {
+  menu: MenuShortcut;
   recipes: RecipeSummary[];
   loadingRecipeId: string | null;
   onView: (id: string) => void;
@@ -14,6 +16,7 @@ type RecipeListProps = {
 };
 
 export const RecipeList = ({
+  menu,
   recipes,
   loadingRecipeId,
   onView,
@@ -24,7 +27,17 @@ export const RecipeList = ({
   onSortChange,
 }: RecipeListProps) => (
   <Stack gap="xs">
-    <Title order={3}>Recipes</Title>
+    <Group justify="space-between" gap="xs">
+      <Title order={3}>Recipes</Title>
+      <Text size="sm" c="dimmed">
+        Menu for week of {new Date(`${menu.week}T12:00:00`).toLocaleDateString(undefined, {
+          month: "short", day: "numeric",
+        })}
+      </Text>
+    </Group>
+    {menu.plannedIds.size >= 35 && (
+      <Text size="sm">This menu is full (35 meals).</Text>
+    )}
     <Flex direction={{ base: "column", sm: "row" }} align="stretch" gap="sm">
       <TextInput
         label="Search recipes"
@@ -53,23 +66,37 @@ export const RecipeList = ({
     )}
     {recipes.map((recipe) => (
       <Card key={recipe.id} withBorder radius="md" padding="sm">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
+        <Flex
+          direction={{ base: "column", sm: "row" }}
+          align={{ base: "stretch", sm: "center" }}
+          gap="xs"
+        >
           <Group gap="xs" style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ flex: 1 }}>{recipe.title}</Text>
+            <Text style={{ flex: 1, overflowWrap: "anywhere" }}>{recipe.title}</Text>
             {recipe.id === newRecipeId && (
               <Badge color="cyan" variant="light" size="xs" style={{ flexShrink: 0 }}>New</Badge>
             )}
           </Group>
-          <Button
-            size="xs"
-            variant="light"
-            style={{ flexShrink: 0 }}
-            loading={loadingRecipeId === recipe.id}
-            onClick={() => onView(recipe.id)}
-          >
-            View
-          </Button>
-        </Group>
+          <Group gap="xs" justify="flex-end" wrap="nowrap">
+            <Button
+              size="xs"
+              variant="subtle"
+              disabled={menu.disabled || menu.plannedIds.has(recipe.id)}
+              onClick={() => menu.onAdd(recipe.id)}
+            >
+              {menu.plannedIds.has(recipe.id) ? "On menu" : "Add to menu"}
+            </Button>
+            <Button
+              size="xs"
+              variant="light"
+              style={{ flexShrink: 0 }}
+              loading={loadingRecipeId === recipe.id}
+              onClick={() => onView(recipe.id)}
+            >
+              View
+            </Button>
+          </Group>
+        </Flex>
       </Card>
     ))}
   </Stack>

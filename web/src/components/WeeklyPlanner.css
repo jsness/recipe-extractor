@@ -1,0 +1,37 @@
+.weekly-plan-chevron {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+}
+
+.weekly-plan-chevron::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translate(-80%, -50%) rotate(45deg);
+}
+
+.weekly-plan-chevron[data-direction="previous"]::before {
+  transform: translate(-20%, -50%) rotate(-135deg);
+}
+
+.meal-reminder {
+  border-left: 2px solid var(--mantine-color-cyan-7);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.menu-toast {
+  position: fixed;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  font-size: var(--mantine-font-size-sm);
+  pointer-events: none;
+}

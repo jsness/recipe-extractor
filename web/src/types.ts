@@ -26,6 +26,8 @@ export type ArchivedSnapshotResponse = {
 export type RecipeSummary = {
   id: string;
   title: string;
+  original_servings?: number;
+  reminder?: string;
   created_at: string;
 };
 
@@ -59,4 +61,23 @@ export type Recipe = RecipeContent & {
 
 export type RecipeShare = {
   url: string | null;
+};
+
+export type PlannedMeal = {
+  ingredients: IngredientGroup[] | null;
+  id: string;
+  recipe_id: string;
+  title: string;
+  yield: string | null;
+  servings: number;
+  base_servings: number;
+  original_servings: number;
+  day: number | null;
+};
+
+export type WeeklyPlan = {
+  week_start: string;
+  revision: number;
+  default_servings: number;
+  meals: PlannedMeal[];
 };

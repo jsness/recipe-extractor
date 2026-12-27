@@ -44,6 +44,9 @@ func (h *Handler) Routes() http.Handler {
 	})
 
 	r.Route("/api/v1", func(r chi.Router) {
+		r.Get("/weekly-plans/{week}", h.handleWeeklyPlan)
+		r.Put("/weekly-plans/{week}", h.handleWeeklyPlan)
+
 		r.Get("/profiles", h.handleListProfiles)
 		r.Post("/profiles", h.handleCreateProfile)
 		r.Get("/archived-snapshot", h.handleGetArchivedSnapshot)
@@ -189,7 +192,10 @@ func (h *Handler) handleListRecipes(w http.ResponseWriter, r *http.Request) {
 
 	resp := make([]recipeSummaryResponse, len(recipes))
 	for i, r := range recipes {
-		resp[i] = recipeSummaryResponse{ID: r.ID, Title: r.Title, CreatedAt: r.CreatedAt}
+		resp[i] = recipeSummaryResponse{
+			ID: r.ID, Title: r.Title, CreatedAt: r.CreatedAt,
+			OriginalServings: core.DetectedServings(r.Yield), Reminder: r.Reminder,
+		}
 	}
 
 	writeJSON(w, http.StatusOK, resp)
